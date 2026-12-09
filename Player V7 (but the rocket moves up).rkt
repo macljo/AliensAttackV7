@@ -259,16 +259,16 @@ SCREEN-HEIGHT
 ;the teachpack doesn't use pixels, so I wrote unit conversion functions to get around that
 
 (define (heightToPix x)
-  (round (* x (/ 450 15))))
+  (round (* x (/ SCREEN-HEIGHT MAX-CHARS-VERTICAL))))
 
 (define (widthToPix x)
-  (round (* x (/ 600 15))))
+  (round (* x (/ SCREEN-WIDTH MAX-CHARS-HORIZONTAL))))
 
 (define (pixToHeight x)
-  (round (* x (/ 15 450))))
+  (round (* x (/ MAX-CHARS-VERTICAL SCREEN-HEIGHT))))
 
 (define (pixToWidth x)
-  (round (* x (/ 15 600))))
+  (round (* x (/ MAX-CHARS-HORIZONTAL SCREEN-WIDTH))))
 
  
 ;creates a shot at the rockets position
