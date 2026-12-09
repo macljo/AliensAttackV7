@@ -198,6 +198,7 @@
                            (λ (i) (make-posn (+ ALIEN-LINE-XLOW i) 0)))))
 
 ;; Sample Values
+
 (define MY-NAME "Player1")
 (define NUM-ALIEN-LINES 3)
 (define ALIENS-PER-LINE 12)
@@ -215,14 +216,17 @@
 (define INIT-ALLY (make-ally INIT-ROCKET MY-NAME (sub1 (image-height E-SCENE))))
 (define INIT-LOR (list INIT-ALLY))
 (define-struct world (allies aliens dir shots))
-(define INIT-WORLD (make-world INIT-LOR INIT-LOA INIT-DIR INIT-LOS)) 
+(define INIT-WORLD (make-world INIT-LOR INIT-LOA INIT-DIR INIT-LOS))
+(define SCREEN-WIDTH (image-width E-SCENE))
+(define SCREEN-HEIGHT (image-height E-SCENE))
+
 
 
 ;; purpose, place a rocket at the corrct position
 ; img, ally, scene -> scene
 (define (placeRocket img x y s)
-  (place-image img x y s))
-
+  (place-image img (widthToPix x) y s))
+ 
  
 ;; world -> image
 ;; Purpose: Draw the given world in the empty scene
@@ -247,23 +251,52 @@
               (draw-loa (world-aliens w)
                         (draw-allies (world-allies w) E-SCENE)))))
 
+
+SCREEN-WIDTH
+SCREEN-HEIGHT
+
+
+;the teachpack doesn't use pixels, so I wrote unit conversion functions to get around that
+
+(define (heightToPix x)
+  (round (* x (/ 450 15))))
+
+(define (widthToPix x)
+  (round (* x (/ 600 15))))
+
+(define (pixToHeight x)
+  (round (* x (/ 15 450))))
+
+(define (pixToWidth x)
+  (round (* x (/ 15 600))))
+
+ 
 ;creates a shot at the rockets position
-(define (createShot ally)
-  (make-posn (ally-rocket ally) (ally-y ally)))
+(define (createShot allies)
+  (make-posn  (ally-rocket (findMe allies)) (pixToHeight (ally-y (findMe allies) ) )))
+
+;;I lowkey don't understand why this wasn't put into the teachpack. its a very useful function
+(define (findMe a-lor)
+            (first (filter (λ (an-ally) (string=? (ally-name an-ally)
+                                                  MY-NAME))
+                           a-lor)))
+
 
 ;; world key -> world
 ;; Purpose: Process given key to return the next world
 (define (process-key w k)
-  (local [(define a-lor (world-allies w))
+  (local [(define a-lor (world-allies w)) 
           (define (get-my-ally a-lor)
             (first (filter (λ (an-ally) (string=? (ally-name an-ally)
                                                   MY-NAME))
                            a-lor)))
           (define my-ally (get-my-ally a-lor))
-          (define my-r (ally-rocket my-ally))]
+          (define my-r (ally-rocket my-ally))
+          (define my-y (ally-y my-ally))]
     (cond [(key=? k "right")
            (local [(define new-ally (make-ally (move-rckt-right my-r)
-                                               (ally-name my-ally)))
+                                               (ally-name my-ally)
+                                               my-y))
                    (define new-world
                      (make-world (map (λ (an-ally)
                                         (if (eq? an-ally my-ally)
@@ -277,7 +310,8 @@
                            (list 'rckt-move (marshal-ally new-ally))))]
           [(key=? k "left")
            (local [(define new-ally (make-ally (move-rckt-left my-r)
-                                               (ally-name my-ally)))
+                                               (ally-name my-ally)
+                                               my-y))
                    (define new-world
                      (make-world (map (λ (an-ally)
                                         (if (eq? an-ally my-ally)
@@ -498,7 +532,7 @@ Now contained locally inside process-tick. These prove that it works.
                    (define dir (world-dir world))
                    (define shots (world-shots world))]
              (make-world (cons INIT-ALLY allies) aliens dir shots))]
-          [else (error (format "Unknown message type received: ~s"
+          [else (error (format "Unknown message type received: ~s" 
                                (first a-tpm)))])))
 
 ;; ally lor -> lor
@@ -517,4 +551,3 @@ Now contained locally inside process-tick. These prove that it works.
             (not (string=? (ally-name an-ally) target-name)))
           a-lor))
 
-(run "j")
