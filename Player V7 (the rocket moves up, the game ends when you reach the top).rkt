@@ -4,6 +4,7 @@
 (require APS-Aliens-Attack)
 (require 2htdp/image)
 (require 2htdp/universe)
+(require 2htdp/abstraction)
 
 ;; A rocket is an image-x
 ;; An alien is a posn: (make-posn image-x image-y)
@@ -360,7 +361,7 @@ FIX
 |#
 
 (define (moveRocketUp ally)
-  (make-ally (ally-rocket ally) (ally-name ally) (- (ally-y ally) 10)))
+  (make-ally (ally-rocket ally) (ally-name ally) (- (ally-y ally) 5)))
 
 (define (moveRocketListUp L)
   (map moveRocketUp L))
@@ -377,12 +378,13 @@ FIX
                   [(eq? (world-dir w) 'left)
                    (new-dir-after-left moved-aliens)]
                   [else
-                   (new-dir-after-down moved-aliens)]))]
-    (make-world (moveRocketListUp (world-allies w)) 
-                (remove-hit-aliens moved-aliens moved-shots)
-                next-dir
-                (remove-shots moved-shots moved-aliens)
-                )))
+                   (new-dir-after-down moved-aliens)]))
+          (define new-world
+            (make-world (moveRocketListUp (world-allies w))
+                        (remove-hit-aliens moved-aliens moved-shots)
+                        next-dir
+                        (remove-shots moved-shots moved-aliens)))]
+    (reset-ally new-world)))
 
 #|
 ;; Tests for process-tick
@@ -448,17 +450,65 @@ Now contained locally inside process-tick. These prove that it works.
  'right)
 |#
 
-(define (reachedEnd ally)
-  (< (ally-y ally) 0)
-  )
-  
-(define (allRocketsWon L)
-  (andmap reachedEnd L))
+;; NEED TO MAKE IT SO THE ALLY IS HIT WITHIN A CERTAIN RANGE OF THE ALIEN
+;; ally loa -> boolean
+;; Purpose: Determine if given ally has hit an alien
+(define (ally-hit-alien? an-ally a-loa)
+  (local [(define ally-px-x (widthToPix (ally-rocket an-ally)))
+          (define ally-px-y (ally-y an-ally))
+          (define max-dx 20) ;; hitbox x is 20 pixels
+          (define max-dy 20)] ;; hitbox y is 20 pixels
+  (for/or ([an-alien a-loa])
+    (local [(define alien-px-x (widthToPix (posn-x an-alien)))
+            (define alien-px-y (heightToPix (posn-y an-alien)))]
+      (and (<= (abs (- ally-px-x alien-px-x)) max-dx)
+           (<= (abs (- ally-px-y alien-px-y)) max-dy))))))
+
+;; Tests for ally-hit-alien?
+(check-expect
+ (ally-hit-alien? (make-ally 5 "Player1" (heightToPix 3))
+                  (list (make-posn 5 3)))
+ #true)
+
+(check-expect
+ (ally-hit-alien? (make-ally 5 "Player1" (+ (heightToPix 3) 18))
+                  (list (make-posn 5 3)))
+ #true)
+
+(check-expect
+ (ally-hit-alien? (make-ally 5 "Player1" (+ (heightToPix 3) 40))
+                  (list (make-posn 5 3)))
+ #false)
+
+(check-expect
+ (ally-hit-alien? (make-ally 5 "Player1" (heightToPix 3))
+                  '())
+ #false)
+
+;; world -> world
+;; Purpose: Move an ally that hit an alien back to the bottom of the screen
+(define (reset-ally w)
+  (local [(define bottom-y (sub1 (image-height E-SCENE)))
+          (define a-loa (world-aliens w))]
+    (make-world
+     (map (λ (an-ally)
+            (if (ally-hit-alien? an-ally a-loa)
+                (make-ally (ally-rocket an-ally)
+                           (ally-name an-ally)
+                           bottom-y)
+                an-ally))
+          (world-allies w))
+     a-loa
+     (world-dir w)
+     (world-shots w))))
+
+;; ADD TESTS PLEASE
+                  
 ;; world -> Boolean
 ;; Purpose: Determine if the game is over
 (define (game-over? w)
-  (allRocketsWon (world-allies w))
-  )
+  (or (any-alien-reached-earth? (world-aliens w))
+      (empty? (world-aliens w))))
 
 ;; Tests for game-over?
 #|
@@ -483,15 +533,18 @@ Now contained locally inside process-tick. These prove that it works.
               #t)
 |#
 
-
 ;; world -> image
 ;; Purpose: Draw the world when the game is over
 (define (draw-last-world w)
-  
+  (if (any-alien-reached-earth? (world-aliens w))
+      (place-image (text "EARTH IS CONQUERED!" 26 'red)
+                   (/ E-SCENE-W 2)
+                   (/ E-SCENE-H 4)
+                   (draw-world w))
       (place-image (text "YOU WIN!" 26 'darkgreen)
                    (/ E-SCENE-W 2)
                    (/ E-SCENE-H 4)
-                   (draw-world w))) 
+                   (draw-world w)))) 
 
 ;; world tpm -> world or package throws error
 ;; Purpose: Process given to-player message
