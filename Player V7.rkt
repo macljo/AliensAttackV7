@@ -14,7 +14,6 @@
 ;; An alien-direction is either:
 ;;    1. 'right
 ;;    2. 'left
-;;    3. 'down
 ;; A shot is either:
 ;;    1. NO-SHOT
 ;;    2. A posn: (make-posn image-x image-y)
@@ -214,7 +213,7 @@
 (define ALIEN-SPRITE (bitmap "AlienSprite.png"))
 (define INIT-ROCKET (/ MAX-CHARS-HORIZONTAL 2))
 (define INIT-LOA (create-alien-army NUM-ALIEN-LINES))
-(define INIT-DIR 'right)
+(define INIT-DIR 'left)
 (define INIT-LOS '())
 (define-struct ally (rocket name y))
 (define INIT-ALLY (make-ally INIT-ROCKET MY-NAME (sub1 (image-height E-SCENE))))
@@ -369,6 +368,17 @@ FIX
 
 (define (moveRocketListUp L)
   (map moveRocketUp L))
+
+;; loa -> boolean
+;; Purpose: Determine if any alien in loa is at or past the left edge
+(define (hit-left-edge? a-loa)
+  (ormap (λ (an-alien) (<= (posn-x an-alien) 0)) a-loa))
+
+;; loa -> boolean
+;; Purpose: Determine if any alien in loa is at or past the right edge
+(define (hit-right-edge? a-loa)
+  (ormap (λ (an-alien) (>= (posn-x an-alien) (sub1 MAX-CHARS-HORIZONTAL))) a-loa))
+
 ;; world -> world
 ;; Purpose: Return world after a clock tick by moving
 ;;      the given world's alien and updating the given
@@ -377,12 +387,14 @@ FIX
   (local [(define moved-aliens (move-loa (world-aliens w) (world-dir w)))
           (define moved-shots (move-los (world-shots w)))
           (define next-dir
-            (cond [(eq? (world-dir w) 'right)
-                   (new-dir-after-right moved-aliens)]
-                  [(eq? (world-dir w) 'left)
-                   (new-dir-after-left moved-aliens)]
+            (cond [(and (eq? (world-dir w) 'left) (hit-left-edge? moved-aliens))
+                   'right]
+                  [(and (eq? (world-dir w) 'right) (hit-right-edge? moved-aliens))
+                   'left]
                   [else
-                   (new-dir-after-down moved-aliens)]))
+                   (if (or (eq? (world-dir w) 'left) (eq? (world-dir w) 'right))
+                       (world-dir w)
+                       'left)]))
           (define new-world
             (make-world (moveRocketListUp (world-allies w))
                         (remove-hit-aliens moved-aliens moved-shots)
