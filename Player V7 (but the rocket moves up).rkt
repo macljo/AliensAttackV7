@@ -13,7 +13,6 @@
 ;; An alien-direction is either:
 ;;    1. 'right
 ;;    2. 'left
-;;    3. 'down
 ;; A shot is either:
 ;;    1. NO-SHOT
 ;;    2. A posn: (make-posn image-x image-y)
@@ -210,7 +209,7 @@
            (floor (/ ALIENS-PER-LINE 2)))))
 (define INIT-ROCKET (/ MAX-CHARS-HORIZONTAL 2))
 (define INIT-LOA (create-alien-army NUM-ALIEN-LINES))
-(define INIT-DIR 'right)
+(define INIT-DIR 'left)
 (define INIT-LOS '())
 (define-struct ally (rocket name y))
 (define INIT-ALLY (make-ally INIT-ROCKET MY-NAME (sub1 (image-height E-SCENE))))
@@ -372,10 +371,10 @@ FIX
   (local [(define moved-aliens (move-loa (world-aliens w) (world-dir w)))
           (define moved-shots (move-los (world-shots w)))
           (define next-dir
-            (cond [(eq? (world-dir w) 'right)
+            (cond [(eq? (world-dir w) 'left)
+                   (new-dir-after-down moved-aliens)]
+                  [(eq? (world-dir w) 'right)
                    (new-dir-after-right moved-aliens)]
-                  [(eq? (world-dir w) 'left)
-                   (new-dir-after-left moved-aliens)]
                   [else
                    (new-dir-after-down moved-aliens)]))]
     (make-world (moveRocketListUp (world-allies w)) 
@@ -383,6 +382,9 @@ FIX
                 next-dir
                 (remove-shots moved-shots moved-aliens)
                 )))
+
+
+
 
 #|
 ;; Tests for process-tick
