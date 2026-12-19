@@ -62,7 +62,7 @@
             (on-disconnect rm-player)))
 
 ;; Sample values
-(define NUM-ALIEN-LINES 3)
+(define NUM-ALIEN-LINES 6)
 (define ALIENS-PER-LINE 12)
 (define ALIEN-LINE-XLOW
   (- (floor (/ MAX-CHARS-HORIZONTAL 2))
@@ -83,7 +83,7 @@
     (if (= num-lines 0)
         '()
         (append
-         (make-alien-line (sub1 num-lines)
+         (make-alien-line (* (sub1 num-lines) 2)
                           ALIEN-LINE-XLOW
                           ALIEN-LINE-XHIGH)
          (create-alien-army (sub1 num-lines))))))
@@ -96,7 +96,7 @@
 (check-expect (create-alien-army 2)
               (append
                (build-list ALIENS-PER-LINE
-                           (λ (i) (make-posn (+ ALIEN-LINE-XLOW i) 1)))
+                           (λ (i) (make-posn (* (+ ALIEN-LINE-XLOW i) 1) 2)))
                (build-list ALIENS-PER-LINE
                            (λ (i) (make-posn (+ ALIEN-LINE-XLOW i) 0)))))
 (define-struct ally (rocket name y))
