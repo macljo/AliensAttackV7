@@ -1,6 +1,6 @@
 ;; The first three lines of this file were inserted by DrRacket. They record metadata
 ;; about the language level of this file in a form that our tools can easily process.
-#reader(lib "htdp-intermediate-lambda-reader.ss" "lang")((modname |Player V7 (spaced the aliens, added a few alien lines, changed pixtoheight function)|) (read-case-sensitive #t) (teachpacks ((lib "universe.rkt" "teachpack" "2htdp"))) (htdp-settings #(#t constructor repeating-decimal #f #t none #f ((lib "universe.rkt" "teachpack" "2htdp")) #f)))
+#reader(lib "htdp-intermediate-lambda-reader.ss" "lang")((modname |Player V7|) (read-case-sensitive #t) (teachpacks ((lib "universe.rkt" "teachpack" "2htdp"))) (htdp-settings #(#t constructor repeating-decimal #f #t none #f ((lib "universe.rkt" "teachpack" "2htdp")) #f)))
 (require APS-Aliens-Attack)
 (require 2htdp/image)
 (require 2htdp/universe)
@@ -48,21 +48,9 @@
 ;;    2. (list 'new-shot ms)
 ;;    3. (cons 'world-back (cons string mw))
 
-;; string -> world
-;; Purpose: To run the game
-(define (run a-name)
-  (big-bang INIT-WORLD
-            [on-draw draw-world]
-            [name MY-NAME]
-            [on-key process-key]
-            [on-receive process-message]
-            [on-tick process-tick TICK-RATE]
-            [register LOCALHOST]
-            [close-on-stop #false]
-            [stop-when game-over? draw-last-world]))
 
 ;; Sample Values
-(define MY-NAME "Player1")
+(define MY-NAME "Kaleb")
 (define NUM-ALIEN-LINES 6)
 (define ALIENS-PER-LINE 12)
 (define ALIEN-LINE-XLOW
@@ -950,3 +938,19 @@
 ;; Tests using sample values for remove-ally
 (check-expect (remove-ally "Player2" SAMPLE-REMOVE-LIST)
               (list (make-ally 4 "Player1" 200)))
+
+
+;; string -> world
+;; Purpose: To run the game
+(define (run a-name)
+  (big-bang INIT-WORLD
+            [on-draw draw-world]
+            [name a-name]
+            [on-key process-key]
+            [on-receive process-message]
+            [on-tick process-tick TICK-RATE]
+            [register LOCALHOST]
+            [close-on-stop #false]
+            [stop-when game-over? draw-last-world]))
+
+                   
